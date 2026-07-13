@@ -1,55 +1,58 @@
-type Props = { compact?: boolean; defaults?: Record<string, string | number | undefined> };
+import { ui, type Locale } from "@/lib/i18n";
 
-export function FinderForm({ compact = false, defaults = {} }: Props) {
+type Props = { compact?: boolean; defaults?: Record<string, string | number | undefined>; locale?: Locale };
+
+export function FinderForm({ compact = false, defaults = {}, locale = "en" }: Props) {
+  const copy = ui[locale];
   return (
     <form action="/games" className={`finder ${compact ? "finder-compact" : ""}`}>
       <fieldset>
-        <legend>{compact ? "Update your search" : "Who’s ready to play?"}</legend>
+        <legend>{compact ? copy.updateSearch : copy.finderTitle}</legend>
         <div className="form-grid primary-fields">
-          <label>Players
+          <label>{copy.players}
             <input name="players" type="number" min="2" max="30" defaultValue={defaults.players ?? 4} required />
           </label>
-          <label>Youngest age
+          <label>{copy.youngest}
             <input name="minAge" type="number" min="2" max="17" defaultValue={defaults.minAge ?? 5} required />
           </label>
-          <label>Oldest age
+          <label>{copy.oldest}
             <input name="maxAge" type="number" min="2" max="17" defaultValue={defaults.maxAge ?? 10} required />
           </label>
         </div>
         <div className="choice-group">
-          <span className="group-label">Where are you playing?</span>
+          <span className="group-label">{copy.where}</span>
           <div className="segmented">
-            {[["indoor", "Indoors"], ["outdoor", "Outdoors"], ["either", "Either"]].map(([value, label]) => (
+            {[["indoor", copy.indoors], ["outdoor", copy.outdoors], ["either", copy.either]].map(([value, label]) => (
               <label key={value}><input type="radio" name="setting" value={value} defaultChecked={(defaults.setting ?? "either") === value} /><span>{label}</span></label>
             ))}
           </div>
         </div>
       </fieldset>
       <details className="optional-filters" open={compact}>
-        <summary>More ways to narrow it down <span>Optional</span></summary>
+        <summary>{copy.moreFilters} <span>{copy.optional}</span></summary>
         <div className="form-grid optional-grid">
-          <label>Game mood
-            <select name="category" defaultValue={defaults.category ?? ""}><option value="">Surprise us</option><option value="active">Active</option><option value="quiet">Quiet</option><option value="creative">Creative</option><option value="educational">Educational</option><option value="teamwork">Teamwork</option><option value="party">Party</option></select>
+          <label>{copy.mood}
+            <select name="category" defaultValue={defaults.category ?? ""}><option value="">{copy.surprise}</option><option value="active">{copy.active}</option><option value="quiet">{copy.quiet}</option><option value="creative">{copy.creative}</option><option value="educational">{copy.educational}</option><option value="teamwork">{copy.teamwork}</option><option value="party">{copy.party}</option></select>
           </label>
-          <label>Time available
-            <select name="maxDuration" defaultValue={defaults.maxDuration ?? ""}><option value="">Any length</option><option value="10">10 minutes</option><option value="20">20 minutes</option><option value="45">45 minutes</option></select>
+          <label>{copy.timeAvailable}
+            <select name="maxDuration" defaultValue={defaults.maxDuration ?? ""}><option value="">{copy.anyLength}</option><option value="10">{copy.minutes10}</option><option value="20">{copy.minutes20}</option><option value="45">{copy.minutes45}</option></select>
           </label>
-          <label>Supplies
-            <select name="equipmentLevel" defaultValue={defaults.equipmentLevel ?? ""}><option value="">Anything</option><option value="none">No supplies</option><option value="household">Household items</option><option value="special">Special supplies okay</option></select>
+          <label>{copy.supplies}
+            <select name="equipmentLevel" defaultValue={defaults.equipmentLevel ?? ""}><option value="">{copy.anything}</option><option value="none">{copy.noSupplies}</option><option value="household">{copy.household}</option><option value="special">{copy.special}</option></select>
           </label>
-          <label>Activity level
-            <select name="activityLevel" defaultValue={defaults.activityLevel ?? ""}><option value="">Any level</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
+          <label>{copy.activity}
+            <select name="activityLevel" defaultValue={defaults.activityLevel ?? ""}><option value="">{copy.anyLevel}</option><option value="low">{copy.low}</option><option value="medium">{copy.medium}</option><option value="high">{copy.high}</option></select>
           </label>
-          <label>Play style
-            <select name="playStyle" defaultValue={defaults.playStyle ?? ""}><option value="">Either</option><option value="cooperative">Cooperative</option><option value="competitive">Competitive</option></select>
+          <label>{copy.playStyle}
+            <select name="playStyle" defaultValue={defaults.playStyle ?? ""}><option value="">{copy.either}</option><option value="cooperative">{copy.cooperative}</option><option value="competitive">{copy.competitive}</option></select>
           </label>
-          <label>Accessibility
-            <select name="accessibility" defaultValue={defaults.accessibility ?? ""}><option value="">No preference</option><option value="seated">Seated play</option><option value="low-mobility">Low mobility</option><option value="low-noise">Low noise</option><option value="visual-simple">Visual simplicity</option></select>
+          <label>{copy.accessibility}
+            <select name="accessibility" defaultValue={defaults.accessibility ?? ""}><option value="">{copy.noPreference}</option><option value="seated">{copy.seated}</option><option value="low-mobility">{copy.lowMobility}</option><option value="low-noise">{copy.lowNoise}</option><option value="visual-simple">{copy.visualSimple}</option></select>
           </label>
         </div>
       </details>
-      <button className="button primary-button" type="submit">Find our games <span aria-hidden="true">→</span></button>
-      {!compact && <p className="form-note">No sign-up. No personal details. Just good games.</p>}
+      <button className="button primary-button" type="submit">{copy.findGames} <span aria-hidden="true">→</span></button>
+      {!compact && <p className="form-note">{copy.formNote}</p>}
     </form>
   );
 }

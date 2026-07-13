@@ -1,12 +1,15 @@
 import Link from "next/link";
+import { getLocale } from "@/lib/server-locale";
+import { ui } from "@/lib/i18n";
 
-export function Footer() {
+export async function Footer() {
+  const copy = ui[await getLocale()];
   return (
     <footer className="site-footer">
       <div className="shell footer-grid">
-        <div><strong>Family Game Finder</strong><p>Good ideas for real family moments.</p></div>
-        <div className="footer-links"><Link href="/games">All games</Link><Link href="/favorites">Favorites</Link><Link href="/about">Safety & privacy</Link></div>
-        <p className="fine-print">Always adapt activities to your family and supervise children appropriately.</p>
+        <div><strong>Family Game Finder</strong><p>{copy.footerText}</p></div>
+        <div className="footer-links"><Link href="/games">{copy.allGames}</Link><Link href="/favorites">{copy.favorites}</Link><Link href="/about">{copy.safetyPrivacy}</Link></div>
+        <p className="fine-print">{copy.finePrint}</p>
       </div>
     </footer>
   );

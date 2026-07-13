@@ -1,6 +1,8 @@
 import type { Game, Recommendation, SearchCriteria } from "./types";
+import { format, labelFor, ui, type Locale } from "./i18n";
 
 const levelValue = { low: 1, medium: 2, high: 3 } as const;
+const spaceValue = { small: 1, medium: 2, large: 3 } as const;
 const equipmentValue = { none: 0, household: 1, special: 2 } as const;
 
 function hardEligible(game: Game, criteria: SearchCriteria) {
@@ -11,7 +13,8 @@ function hardEligible(game: Game, criteria: SearchCriteria) {
   return true;
 }
 
-function scoreGame(game: Game, criteria: SearchCriteria): Recommendation {
+function scoreGame(game: Game, criteria: SearchCriteria, locale: Locale): Recommendation {
+  const copy = ui[locale];
   let score = 30;
   const reasons: string[] = [];
   const relaxed: string[] = [];
@@ -19,50 +22,52 @@ function scoreGame(game: Game, criteria: SearchCriteria): Recommendation {
   if (ageSpan >= 3 && game.mixedAgeSuitability === "high") score += 6;
   if (criteria.category) {
     if (game.categories.includes(criteria.category)) score += 20;
-    else relaxed.push(`game type: ${criteria.category}`);
+    else relaxed.push(`${copy.mood}: ${labelFor(locale, criteria.category)}`);
   }
   if (criteria.maxDuration) {
     if (game.durationMinutes.min <= criteria.maxDuration) score += 15;
-    else relaxed.push(`time limit: ${criteria.maxDuration} minutes`);
+    else relaxed.push(`${copy.timeAvailable}: ${criteria.maxDuration}`);
   }
   if (criteria.equipmentLevel) {
     if (equipmentValue[game.equipmentLevel] <= equipmentValue[criteria.equipmentLevel]) score += 10;
-    else relaxed.push("available supplies");
+    else relaxed.push(copy.supplies);
   }
   if (criteria.activityLevel) {
     const distance = Math.abs(levelValue[game.activityLevel] - levelValue[criteria.activityLevel]);
     score += distance === 0 ? 10 : distance === 1 ? 4 : 0;
-    if (distance > 0) relaxed.push(`activity level: ${criteria.activityLevel}`);
+    if (distance > 0) relaxed.push(`${copy.activity}: ${labelFor(locale, criteria.activityLevel)}`);
   }
   if (criteria.space) {
-    if (levelValue[game.spaceRequired] <= levelValue[criteria.space]) score += 5;
-    else relaxed.push(`space: ${criteria.space}`);
+    if (spaceValue[game.spaceRequired] <= spaceValue[criteria.space]) score += 5;
+    else relaxed.push(`${copy.place}: ${labelFor(locale, criteria.space)}`);
   }
   if (criteria.playStyle) {
     if (game.playStyle === criteria.playStyle || game.playStyle === "either") score += 5;
-    else relaxed.push(`play style: ${criteria.playStyle}`);
+    else relaxed.push(`${copy.playStyle}: ${labelFor(locale, criteria.playStyle)}`);
   }
   score += game.quality;
 
-  reasons.push(`Fits ${criteria.players} players, ages ${criteria.minAge}${criteria.maxAge !== criteria.minAge ? `–${criteria.maxAge}` : ""}.`);
-  if (game.equipmentLevel === "none") reasons.push("Needs no supplies.");
-  else if (criteria.maxDuration && game.durationMinutes.min <= criteria.maxDuration) reasons.push(`Fits within ${criteria.maxDuration} minutes.`);
-  else reasons.push(`${game.settings.join(" or ")} play with ${game.equipmentLevel} supplies.`);
+  const ageLabel = `${criteria.minAge}${criteria.maxAge !== criteria.minAge ? `–${criteria.maxAge}` : ""}`;
+  reasons.push(format(copy.fitsPlayers, { players: criteria.players, ages: ageLabel }));
+  if (game.equipmentLevel === "none") reasons.push(copy.needsNoSupplies);
+  else if (criteria.maxDuration && game.durationMinutes.min <= criteria.maxDuration) reasons.push(format(copy.fitsWithin, { minutes: criteria.maxDuration }));
+  else reasons.push(`${game.settings.map((setting) => labelFor(locale, setting)).join(" / ")} · ${labelFor(locale, game.equipmentLevel)}`);
   return { game, score, reasons: reasons.slice(0, 2), relaxed };
 }
 
-export function recommendGames(games: Game[], criteria: SearchCriteria): Recommendation[] {
+export function recommendGames(games: Game[], criteria: SearchCriteria, locale: Locale = "en"): Recommendation[] {
   return games
     .filter((game) => hardEligible(game, criteria))
-    .map((game) => scoreGame(game, criteria))
+    .map((game) => scoreGame(game, criteria, locale))
     .sort((a, b) => b.score - a.score || a.game.title.localeCompare(b.game.title));
 }
 
-export function getFallbackNote(results: Recommendation[]) {
-  if (!results.length) return "No safe matches fit this group yet. Try changing the setting or widening the age range—player and age safety rules were not relaxed.";
+export function getFallbackNote(results: Recommendation[], locale: Locale = "en") {
+  const copy = ui[locale];
+  if (!results.length) return copy.exactNone;
   const exact = results.filter((result) => result.relaxed.length === 0).length;
   if (exact >= 3) return null;
-  return `We found ${exact} exact ${exact === 1 ? "match" : "matches"}. Other ideas keep your group, ages, setting, and accessibility needs fixed while relaxing optional preferences.`;
+  return format(copy.exactSome, { count: exact, word: exact === 1 ? copy.match : copy.matches });
 }
 
 export function parseCriteria(params: Record<string, string | string[] | undefined>): SearchCriteria {

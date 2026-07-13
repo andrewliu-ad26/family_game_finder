@@ -5,8 +5,8 @@ const workerUrl = new URL("../dist/server/index.js", import.meta.url);
 workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
 const { default: worker } = await import(workerUrl.href);
 
-async function render(path) {
-  return worker.fetch(new Request(`http://localhost${path}`, { headers: { accept: "text/html" } }), { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } }, { waitUntil() {}, passThroughOnException() {} });
+async function render(path, headers = {}) {
+  return worker.fetch(new Request(`http://localhost${path}`, { headers: { accept: "text/html", ...headers } }), { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } }, { waitUntil() {}, passThroughOnException() {} });
 }
 
 test("renders the product homepage and finder", async () => {
@@ -35,4 +35,22 @@ test("renders a complete game detail page", async () => {
   assert.match(html, /How to play/);
   assert.match(html, /Play safely/);
   assert.match(html, /How it ends/);
+});
+
+test("includes the expanded game catalog", async () => {
+  const response = await render("/games?players=4&minAge=6&maxAge=8&setting=either");
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /Freeze Dance/);
+  assert.match(html, /Paper Airplane Lab/);
+  assert.match(html, /Compliment Circle/);
+});
+
+test("switches the interface and game summaries to Simplified Chinese", async () => {
+  const response = await render("/", { cookie: "family-game-language=zh" });
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /少些寻找，多些玩乐/);
+  assert.match(html, /镜子动作/);
+  assert.match(html, /查找游戏/);
 });

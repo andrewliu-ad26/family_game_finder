@@ -1,9 +1,10 @@
 import type { Game } from "./types";
+import { additionalGames } from "./more-games";
 
 const reviewedAt = "2026-07-13";
 const common = { editorialStatus: "published" as const, reviewedAt, quality: 5 };
 
-export const games: Game[] = [
+const baseGames: Game[] = [
   {
     ...common, id: "g1", slug: "mirror-moves", title: "Mirror Moves",
     summary: "Partners copy each other’s slow, silly movements like a living mirror.",
@@ -155,6 +156,8 @@ export const games: Game[] = [
     searchKeywords: ["nature", "walk", "scavenger"]
   }
 ];
+
+export const games: Game[] = [...baseGames, ...additionalGames];
 
 export function getGame(slug: string) {
   return games.find((game) => game.slug === slug);

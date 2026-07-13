@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { getLocale } from "@/lib/server-locale";
+import { ui } from "@/lib/i18n";
 import "./globals.css";
 
-const description =
-  "Find fun, age-appropriate indoor and outdoor family games with clear rules, supplies, and safety notes.";
-
 export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  const description = ui[locale].heroText;
   const requestHeaders = await headers();
   const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost:3000";
   const protocol = requestHeaders.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
@@ -31,6 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body><Header />{children}<Footer /></body></html>;
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const locale = await getLocale();
+  return <html lang={locale === "zh" ? "zh-CN" : locale}><body><Header />{children}<Footer /></body></html>;
 }
